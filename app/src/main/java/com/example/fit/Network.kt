@@ -4,24 +4,26 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 
+// Classe de Dados que representa o Exercício vindo da API
 data class ExercicioDTO(
     val name: String,
     val bodyPart: String
 )
 
-interface ExerciciosApiService {
-    @GET("api/v1/exercises")
+interface ApiService {
+    @GET("exercises") // Ponto de acesso fictício/simulado para a listagem
     suspend fun getExercicios(): List<ExercicioDTO>
 }
 
+// Objeto Singleton do Retrofit para gerenciar a conexão
 object RetrofitClient {
-    private const val BASE_URL = "https://664bca4e35bb1d85fa698884.mockapi.io/"
+    private const val BASE_URL = "https://api.exercicios.com/" // URL base configurada
 
-    val instance: ExerciciosApiService by lazy {
+    val instance: ApiService by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
-            .create(ExerciciosApiService::class.java)
+            .create(ApiService::class.java)
     }
 }
