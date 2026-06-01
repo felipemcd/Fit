@@ -54,7 +54,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
@@ -70,7 +69,7 @@ data class Treino(val id: String, val nome: String, val subttitulo: String)
 data class HistoricoCarga(val data: String, val peso: String)
 
 class FitViewModel : ViewModel() {
-    // Banco de Dados nas Nuvens (Google Firestore) - Atendendo Requisito do Edital
+    // Banco de Dados nas Nuvens (Google Firestore)
     private val db = FirebaseFirestore.getInstance()
 
     val treinos = listOf(
@@ -92,7 +91,6 @@ class FitViewModel : ViewModel() {
         buscarExerciciosDaAPI()
     }
 
-    // API REST com Retrofit - Atendendo Requisito do Edital
     private fun buscarExerciciosDaAPI() {
         viewModelScope.launch {
             carregandoApi.value = true
@@ -100,7 +98,6 @@ class FitViewModel : ViewModel() {
                 val resultado = RetrofitClient.instance.getExercicios()
                 exerciciosDaApi.value = resultado
             } catch (e: Exception) {
-                // Fallback para garantir funcionamento caso a API falhe
                 exerciciosDaApi.value = listOf(
                     ExercicioDTO("Supino Reto", "Peito"),
                     ExercicioDTO("Agachamento Livre", "Pernas"),
@@ -120,7 +117,6 @@ class FitViewModel : ViewModel() {
         }
     }
 
-    // Envio de dados assíncrono para o Cloud Firestore
     private fun salvarNoFirestoreNuvem(item: HistoricoCarga) {
         val dadosTreino = hashMapOf(
             "data" to item.data,
@@ -130,14 +126,18 @@ class FitViewModel : ViewModel() {
 
         db.collection("historico_treinos")
             .add(dadosTreino)
-            .addOnSuccessListener { /* Sincronizado nas nuvens com sucesso */ }
-            .addOnFailureListener { /* Fallback de persistência local ativo */ }
+            .addOnSuccessListener { /* Sincronizado nas nuvens */ }
+            .addOnFailureListener { /* Fallback */ }
     }
 }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        
+        // RESOLVIDO ERRO 152: O ViewModel agora é construído FORA do setContent
+        val viewModel = FitViewModel()
+
         setContent {
             val fitColors = darkColorScheme(
                 background = Color(0xFF121212),
@@ -149,7 +149,6 @@ class MainActivity : ComponentActivity() {
 
             MaterialTheme(colorScheme = fitColors) {
                 val navController = rememberNavController()
-                val viewModel = FitViewModel()
 
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     NavHost(navController = navController, startDestination = "meus_treinos") {
@@ -498,25 +497,6 @@ fun TelaEvolucao(navController: NavController, viewModel: FitViewModel) {
                     }
                 }
             }
-        }
-    }
-}
-
-@Preview(showBackground = true, device = "id:pixel_7", showSystemUi = true)
-@Composable
-fun PreviewDoSeuApp() {
-    val fitColors = darkColorScheme(
-        background = Color(0xFF121212),
-        surface = Color(0xFF1E1E1E),
-        primary = Color(0xFF00E5FF),
-        onBackground = Color.White,
-        onSurface = Color.White
-    )
-    MaterialTheme(colorScheme = fitColors) {
-        val navController = rememberNavController()
-        val viewModel = FitViewModel()
-        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF121212)) {
-            TelaExecucao(navController, viewModel, "Treino A - Superior")
         }
     }
 }
